@@ -1,0 +1,110 @@
+name: Discord release announcements
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag to preview without posting
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Prepare announcement and verify Discord destination
+        env:
+          PREVIEW_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.ZUC_DISCORD_WEBHOOK_URL }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+          from urllib.error import HTTPError
+          from urllib.parse import quote
+          from urllib.request import Request, urlopen
+
+          def request_json(url, service, *, headers=None, payload=None):
+              request = Request(url, headers={
+                  "User-Agent": "DiscordBot (https://github.com/GentlyUsedOreos/neptunium-releases, 1.0)",
+              })
+              for name, value in (headers or {}).items():
+                  request.add_header(name, value)
+              if payload is not None:
+                  request.add_header("Content-Type", "application/json")
+                  request.data = json.dumps(payload).encode("utf-8")
+              try:
+                  with urlopen(request, timeout=15) as response:
+                      return json.load(response)
+              except HTTPError as error:
+                  raise SystemExit(f"{service} returned HTTP {error.code}.") from None
+              except (OSError, ValueError):
+                  raise SystemExit(f"Could not read the {service} response.") from None
+
+          def limit(text, length, suffix):
+              # Keep supplementary Unicode characters within Discord's field limits.
+              encoded = text.encode("utf-16-le")
+              if len(encoded) <= length * 2:
+                  return text
+              cutoff = length * 2 - len(suffix.encode("utf-16-le"))
+              return encoded[:cutoff].decode("utf-16-le", errors="ignore").rstrip() + suffix
+
+          preview = os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+          if preview:
+              tag = quote(os.environ["PREVIEW_TAG"].strip(), safe="")
+              repository = os.environ["GITHUB_REPOSITORY"]
+              release = request_json(
+                  f"{os.environ['GITHUB_API_URL']}/repos/{repository}/releases/tags/{tag}",
+                  "GitHub preview lookup",
+                  headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"},
+              )
+          else:
+              release = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["release"]
+
+          if release["draft"]:
+              raise SystemExit("Draft releases are not announced.")
+
+          title = (release.get("name") or "").strip() or release["tag_name"]
+          notes = (release.get("body") or "").lstrip("\ufeff").strip()
+          payload = {
+              "username": "ZUC GitHub Updates",
+              "allowed_mentions": {"parse": []},
+              "embeds": [{
+                  "author": {"name": "GitHub prerelease" if release["prerelease"] else "GitHub release"},
+                  "title": limit(title, 256, "…"),
+                  "url": release["html_url"],
+                  "description": limit(notes or "Open the release on GitHub for downloads.", 4096,
+                                       "\n\n… Read the full notes on GitHub."),
+              }],
+          }
+
+          webhook_url = os.environ["DISCORD_WEBHOOK_URL"].strip()
+          if preview:
+              print(json.dumps(payload, indent=2))
+              if not webhook_url:
+                  print("Preview complete. Set ZUC_DISCORD_WEBHOOK_URL to verify the channel.")
+                  raise SystemExit(0)
+          if not re.fullmatch(r"https://discord\.com/api/(?:v\d+/)?webhooks/\d+/[A-Za-z0-9_-]+", webhook_url):
+              raise SystemExit("Set ZUC_DISCORD_WEBHOOK_URL to the Discord webhook URL copied from channel settings.")
+
+          webhook = request_json(webhook_url, "Discord webhook lookup")
+          channel_id = "1557873610985570345"
+          if (webhook.get("type"), webhook.get("guild_id"), webhook.get("channel_id")) != (1, "1547988241800761464", channel_id):
+              raise SystemExit("The webhook must belong to the configured ZUC Discord channel.")
+          if preview:
+              print("Preview complete. Discord destination verified. No message sent.")
+          else:
+              message = request_json(f"{webhook_url}?wait=true", "Discord delivery", payload=payload)
+              if message.get("channel_id") != channel_id or not message.get("id"):
+                  raise SystemExit("Discord did not confirm delivery to the configured channel.")
+              print(f"Discord confirmed delivery of message {message['id']}.")
+          PY
