@@ -6,9 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published release tag to preview without posting
+        description: Published release tag to announce
         required: true
         type: string
+      post:
+        description: Send the announcement to Discord
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -20,7 +24,8 @@ jobs:
     steps:
       - name: Prepare announcement and verify Discord destination
         env:
-          PREVIEW_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          POST_TO_DISCORD: ${{ inputs.post }}
           GH_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK_URL: ${{ secrets.ZUC_DISCORD_WEBHOOK_URL }}
         run: |
@@ -58,13 +63,14 @@ jobs:
               cutoff = length * 2 - len(suffix.encode("utf-16-le"))
               return encoded[:cutoff].decode("utf-16-le", errors="ignore").rstrip() + suffix
 
-          preview = os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
-          if preview:
-              tag = quote(os.environ["PREVIEW_TAG"].strip(), safe="")
+          manual = os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+          preview = manual and os.environ["POST_TO_DISCORD"] != "true"
+          if manual:
+              tag = quote(os.environ["RELEASE_TAG"].strip(), safe="")
               repository = os.environ["GITHUB_REPOSITORY"]
               release = request_json(
                   f"{os.environ['GITHUB_API_URL']}/repos/{repository}/releases/tags/{tag}",
-                  "GitHub preview lookup",
+                  "GitHub release lookup",
                   headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"},
               )
           else:
