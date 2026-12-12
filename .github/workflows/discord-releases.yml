@@ -19,6 +19,8 @@ permissions:
 
 jobs:
   announce:
+    # Snapshot 12 is a GitHub-only prerelease, including delayed events and retries.
+    if: github.event.release.tag_name != 'v726-snapshot-12' && inputs.tag != 'v726-snapshot-12'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
