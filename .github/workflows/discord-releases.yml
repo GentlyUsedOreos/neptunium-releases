@@ -32,7 +32,11 @@ jobs:
       github.event.release.tag_name != 'v0.7.44' &&
       inputs.tag != 'v0.7.44' &&
       github.event.release.tag_name != 'v0.7.45' &&
-      inputs.tag != 'v0.7.45'
+      inputs.tag != 'v0.7.45' &&
+      github.event.release.tag_name != 'v726-snapshot-14' &&
+      inputs.tag != 'v726-snapshot-14' &&
+      github.event.release.tag_name != 'v0.7.46' &&
+      inputs.tag != 'v0.7.46'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
