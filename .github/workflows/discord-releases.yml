@@ -19,12 +19,14 @@ permissions:
 
 jobs:
   announce:
-    # Keep both the snapshot and its public launcher off Discord, including retries.
+    # Keep these GitHub-only releases off Discord, including retries.
     if: >-
       github.event.release.tag_name != 'v726-snapshot-12' &&
       inputs.tag != 'v726-snapshot-12' &&
       github.event.release.tag_name != 'v0.7.42' &&
-      inputs.tag != 'v0.7.42'
+      inputs.tag != 'v0.7.42' &&
+      github.event.release.tag_name != 'v0.7.43' &&
+      inputs.tag != 'v0.7.43'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
