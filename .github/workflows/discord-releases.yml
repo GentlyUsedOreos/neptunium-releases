@@ -26,7 +26,9 @@ jobs:
       github.event.release.tag_name != 'v0.7.42' &&
       inputs.tag != 'v0.7.42' &&
       github.event.release.tag_name != 'v0.7.43' &&
-      inputs.tag != 'v0.7.43'
+      inputs.tag != 'v0.7.43' &&
+      github.event.release.tag_name != 'v726-snapshot-13' &&
+      inputs.tag != 'v726-snapshot-13'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
