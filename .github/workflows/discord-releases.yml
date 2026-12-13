@@ -41,7 +41,10 @@ jobs:
       inputs.tag != 'v0.7.47' &&
       github.event.release.tag_name != 'v0.7.48' &&
       inputs.tag != 'v0.7.48' &&
-      github.event.release.tag_name != 'v0.7.50'
+      github.event.release.tag_name != 'v0.7.50' &&
+      inputs.tag != 'v0.7.50' &&
+      github.event.release.tag_name != 'v0.7.51' &&
+      inputs.tag != 'v0.7.51'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
