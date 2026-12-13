@@ -46,7 +46,9 @@ jobs:
       github.event.release.tag_name != 'v0.7.51' &&
       inputs.tag != 'v0.7.51' &&
       github.event.release.tag_name != 'v0.7.52' &&
-      inputs.tag != 'v0.7.52'
+      inputs.tag != 'v0.7.52' &&
+      github.event.release.tag_name != 'v0.7.53' &&
+      inputs.tag != 'v0.7.53'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -120,6 +122,12 @@ jobs:
                                        "\n\n… Read the full notes on GitHub."),
               }],
           }
+
+          if release["prerelease"] and re.fullmatch(r"v[0-9]+-snapshot-[0-9]+", release["tag_name"]):
+              embed = payload["embeds"][0]
+              embed["author"] = {"name": "ZUC PLAYTEST  /  OPT-IN SNAPSHOT"}
+              embed["color"] = 0xE9AA42
+              embed["footer"] = {"text": "Manual install only  •  Your stable ZUC build stays selected unless you switch."}
 
           webhook_url = os.environ["DISCORD_WEBHOOK_URL"].strip()
           if preview:
