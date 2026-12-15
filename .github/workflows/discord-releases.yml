@@ -52,7 +52,9 @@ jobs:
       github.event.release.tag_name != 'v0.7.54' &&
       inputs.tag != 'v0.7.54' &&
       github.event.release.tag_name != 'v0.7.55' &&
-      inputs.tag != 'v0.7.55'
+      inputs.tag != 'v0.7.55' &&
+      github.event.release.tag_name != 'v0.7.56' &&
+      inputs.tag != 'v0.7.56'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -127,7 +129,7 @@ jobs:
               }],
           }
 
-          if release["prerelease"] and re.fullmatch(r"v[0-9]+-snapshot-[0-9]+", release["tag_name"]):
+          if release["prerelease"] and re.fullmatch(r"v[0-9]+-snapshot-[0-9]+(?:\.[0-9]+)?", release["tag_name"]):
               embed = payload["embeds"][0]
               embed["author"] = {"name": "ZUC PLAYTEST  /  OPT-IN SNAPSHOT"}
               embed["color"] = 0xE9AA42
